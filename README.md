@@ -1,54 +1,70 @@
-# 📦 Projet E2 — Pipeline Data Engineering & Machine Learning
+# 🚚 Projet E2 — Pipeline Data Engineering & Machine Learning (FastShip)
 
-## 🎯 Objectif du projet
+## 🧠 Contexte métier
 
-Ce projet a pour objectif de concevoir un pipeline complet de traitement de données permettant :
+FastShip est une entreprise de livraison e-commerce souhaitant améliorer la qualité de son service client.
 
-* l’ingestion de données hétérogènes (CSV, JSON, JSONL) ;
-* leur transformation et leur nettoyage (ETL) ;
-* la construction d’une table analytique ;
-* le développement d’un modèle de machine learning pour prédire le risque de rupture de stock (`stockout_risk`) ;
-* le stockage des données dans une base PostgreSQL via Docker ;
-* la mise en place de tests de validation du pipeline.
+L’objectif métier est de **détecter les commandes à risque** afin de :
+- anticiper les retards de livraison ;
+- identifier les incidents logistiques ;
+- améliorer la satisfaction client ;
+- réduire les avis négatifs.
+
+Pour cela, l’entreprise exploite plusieurs sources de données :
+- commandes (`orders.csv`)
+- clients (`customers.csv`)
+- incidents (`incidents.json`)
+- avis clients (`reviews.jsonl`)
+- météo (`weather.csv`)
+
+👉 Le projet vise à construire un pipeline complet permettant de :
+- centraliser ces données ;
+- les transformer ;
+- créer une table analytique `fact_orders` ;
+- prédire un indicateur de risque (`risk`) via un modèle de Machine Learning.
 
 ---
 
-## 🧱 Architecture du projet
+## 📦 Architecture du projet
 
 ```
-
-bloc2_exam_train/
-│
-├── data/
-│   ├── raw/              # Données sources (CSV, JSON, JSONL)
-│   └── processed/        # Données transformées + outputs
-│
-├── scripts/
-│   ├── ingest.py         # Ingestion des données
-│   ├── etl.py            # Transformation / nettoyage / agrégation
-│   ├── train.py          # Modèle de machine learning
-│   ├── visualize.py      # Visualisations
-│   ├── db.py             # Création des tables PostgreSQL (ORM)
-│   └── ingest_db.py      # Insertion des données en base
-│
-├── sql/
-│   ├── schema.sql        # Schema SQL des tables
-│   └── queries.sql       # Requêtes SQL de vérification
-│
-├── tests/
-│   └── test_pipeline.py  # Tests du pipeline
-│
-├── models/
-│   └── model.pkl         # Modèle entraîné
-│
-├── logs/
-│   ├── ingest.log        # Logs ingestion des données
-│   ├── etl.log           # Logs du pipeline ETL
-│   └── train.log         # Logs entraînement du modèle
-│
-├── docker-compose.yml    # Infrastructure Docker
-├── .env                  # Variables d’environnement
-└── README.md
+bloc2_exam_ecom/
+├── README.md
+├── data
+│ ├── processed
+│ │ ├── customers.csv
+│ │ ├── delay_vs_amount.png
+│ │ ├── fact_orders.csv
+│ │ ├── incidents.csv
+│ │ ├── orders.csv
+│ │ ├── quality_checks.csv
+│ │ ├── reviews.csv
+│ │ ├── risk_by_incident.png
+│ │ ├── risk_distribution.png
+│ │ └── weather.csv
+│ └── raw
+│ ├── customers.csv
+│ ├── incidents.json
+│ ├── orders.csv
+│ ├── reviews.jsonl
+│ └── weather.csv
+├── docker-compose.yml
+├── logs
+│ └── etl.log
+├── models
+│ └── model.pkl
+├── scripts
+│ ├── db.py
+│ ├── etl.py
+│ ├── ingest.py
+│ ├── ingest_db.py
+│ ├── train.py
+│ └── visualize.py
+├── sql
+│ ├── queries.sql
+│ └── schema.sql
+└── tests
+└── test_pipeline.py
 
 ```
 
@@ -56,228 +72,112 @@ bloc2_exam_train/
 
 ## ⚙️ Pipeline de traitement
 
-### 1. Ingestion des données
-
-Script : `scripts/ingest.py`
-
-* Chargement des fichiers :
-  * CSV : orders, products, stores
-  * JSON : inventory, events
-  * JSONL : reviews
-* Vérification des données (dimensions, colonnes)
-* Journalisation des erreurs
+### 1. Ingestion (`ingest.py`)
+- Lecture des fichiers CSV / JSON / JSONL
+- Vérification des données
+- Export en zone `processed`
 
 ---
 
-### 2. Transformation (ETL)
+### 2. ETL (`etl.py`)
+- Nettoyage des données
+- Jointures :
+  - commandes + clients
+  - commandes + avis
+  - commandes + incidents
+  - commandes + météo
+- Création de la table finale `fact_orders`
 
-Script : `scripts/etl.py`
+👉 Variable cible :
+risk = 1 si incident OU mauvais avis
 
-#### Étapes réalisées :
-
-* Nettoyage des données :
-  * suppression des doublons
-  * conversion des types
-  * gestion des valeurs manquantes
-
-* Normalisation :
-  * catégories produits
-  * régions
-
-* Agrégations :
-  * `sales_7d`, `sales_30d`
-  * `avg_rating`
-  * `web_signal`
-
-* Jointures :
-  * produits + magasins + stock + ventes + avis + événements
-
-* Création de la table finale :
-
-fact_stock_risk
-
-#### Variable cible :
-
-stockout_risk = 1 si stock faible ET demande récente élevée
 
 ---
 
-### 3. Machine Learning
-
-Script : `scripts/train.py`
-
-#### Modèle utilisé :
-
-* RandomForestClassifier
-
-#### Justification :
-
-* robuste
-* rapide à entraîner
-* adapté à un contexte d’examen
-* peu sensible aux outliers
-
-#### Étapes :
-
-* préparation des données
-* encodage des variables catégorielles
-* séparation train / test
-* entraînement
-* évaluation
-* sauvegarde du modèle (`model.pkl`)
+### 3. Machine Learning (`train.py`)
+- Modèle : RandomForest
+- Encodage des variables
+- Split train/test
+- Entraînement + évaluation
 
 ---
 
-### 4. Visualisations
-
-Script : `scripts/visualize.py`
-
-Visualisations générées :
-
-* distribution du risque (`stockout_risk`)
-* relation ventes vs stock
-* ventes moyennes par région
-
-Objectif :
-
-* valider la cohérence des données
-* interpréter les features
+### 4. Visualisation (`visualize.py`)
+- Distribution du risque
+- Analyse retard vs montant
+- Analyse des incidents
 
 ---
 
-### 5. Base de données (Docker + PostgreSQL)
-
-#### Infrastructure :
-
-* Docker / Docker Compose
-* PostgreSQL
-* pgAdmin (interface graphique)
-
-#### Scripts :
-
-* `scripts/db.py` : création des tables via SQLAlchemy (ORM)
-* `scripts/ingest_db.py` : insertion des données nettoyées
-
-#### Tables créées :
-
-* dim_product
-* dim_store
-* fact_orders
-* fact_inventory
-* fact_stock_risk
-
-#### Contrôles SQL :
-
-* vérification des tables
-* comptage des lignes
-* détection des doublons
-* analyse de la variable cible
+### 5. Base de données (`db.py`, `ingest_db.py`)
+- PostgreSQL via Docker
+- Insertion de `fact_orders`
 
 ---
 
-### 6. Tests
-
-Script : `tests/test_pipeline.py`
-
-Tests réalisés :
-
-* présence des fichiers
-* validation des colonnes
-* existence de la table finale
-* absence de doublons
-* cohérence des valeurs
-
-Résultat :
-
-9 passed
+### 6. Tests (`pytest`)
+- Vérification des fichiers
+- Vérification des colonnes
+- Vérification du dataset final
 
 ---
 
-## ▶️ Exécution du pipeline
+## ▶️ Exécution
 
-### Activation de l’environnement :
+### Activer l’environnement
 
 source .venv/bin/activate
 
-### Lancement complet :
+### Lancer le pipeline
 
-python scripts/ingest.py  
-python scripts/etl.py  
-python scripts/train.py  
-python scripts/visualize.py  
-python scripts/ingest_db.py  
-pytest -v  
+python scripts/ingest.py
+python scripts/etl.py
+python scripts/train.py
+python scripts/visualize.py
+python scripts/ingest_db.py
+pytest -v
 
-### Lancement de la base :
+
+### Lancer la base
 
 docker compose up -d
+
 
 ---
 
 ## 📊 Résultats
 
-* Dataset final : `fact_stock_risk.csv`
-* Données stockées dans PostgreSQL
-* Modèle sauvegardé : `model.pkl`
-* Visualisations générées (PNG)
-
-### Performance modèle :
-
-* Accuracy : 1.00
-
-⚠️ Attention :
-
-* dataset déséquilibré (peu de cas de rupture)
-* métrique à interpréter avec prudence
+- `fact_orders.csv` créé
+- Modèle sauvegardé (`model.pkl`)
+- Visualisations générées
+- Données stockées en PostgreSQL
 
 ---
 
 ## ⚠️ Limites
 
-* déséquilibre des classes (`stockout_risk`)
-* cible simplifiée (règle métier)
-* peu de features avancées
-* pas de validation croisée
-* pas d’optimisation d’hyperparamètres
+- dataset simple
+- règle métier simplifiée
+- peu de features avancées
+- modèle baseline
 
 ---
 
-## 🚀 Améliorations possibles
+## 🚀 Améliorations
 
-* enrichir les données (web, météo, promotions)
-* améliorer la définition du risque
-* tester d’autres modèles (Logistic Regression, XGBoost)
-* ajouter du feature engineering
-* automatiser le pipeline
-* déployer une API ou dashboard
-
----
-
-## 🔐 Sécurité & RGPD
-
-* aucune donnée personnelle sensible utilisée
-* anonymisation des identifiants
-* respect des bonnes pratiques de traitement des données
-
----
-
-## 🌱 Sobriété & performance
-
-* modèle frugal (RandomForest)
-* pipeline optimisé (pandas)
-* utilisation Docker maîtrisée
-* architecture scalable
+- enrichir les données (logistique, trafic)
+- améliorer la cible
+- tester d'autres modèles
+- déployer API / dashboard
 
 ---
 
 ## ✅ Conclusion
 
-Le pipeline développé permet :
+Ce projet met en place un pipeline complet permettant :
+- ingestion multi-sources
+- transformation fiable
+- création d’une table analytique
+- première prédiction de risque
 
-* une ingestion fiable des données
-* une transformation cohérente
-* un stockage structuré en base relationnelle
-* une construction analytique pertinente
-* une première modélisation prédictive
-
-Ce projet constitue une base solide pour un système de prévision des ruptures de stock en environnement réel.
+👉 Base solide pour un système réel de monitoring logistique.

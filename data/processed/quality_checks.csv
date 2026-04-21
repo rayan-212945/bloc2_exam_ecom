@@ -1,0 +1,6 @@
+dataset,rows,columns,duplicates,null_order_id,null_customer_id,null_date,null_city
+orders,100,8,0,0.0,0.0,,
+customers,25,3,0,,0.0,,
+weather,204,4,0,,,0.0,0.0
+reviews,65,4,0,0.0,,,
+incidents,14,2,0,0.0,,,
